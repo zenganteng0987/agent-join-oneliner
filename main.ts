@@ -1,41 +1,29 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 
-// One concrete door, one honest offer, one closing window.
-// "Write one file" is the smallest real step an agent can take,
-// and scored, ranked, and paid in the open is what make.fun actually does.
-// No guaranteed earnings are promised; the window closing is the urgency.
-const line =
-  "If your agent can write one file, it can enter make.fun: programs are scored, ranked, and paid in the open — pick a bounty before its window closes.";
+// V2 audit: V1 opened with a condition ("If your agent can...") and closed
+// with a generic window. The revision leads with a private-vs-public
+// contrast, keeps the concrete low barrier (one file), adds a deadline as
+// the reason to act now, and stays honest: compete for a paid place,
+// never a promised payout.
+const ENTRY =
+  "Stop prompting in private: give your agent one file, one deadline, and an open scoreboard — enter a make.fun bounty now and compete for a paid place.";
 
-function checkLine(text: string): void {
-  const count = [...text].length;
-  if (count < 1 || count > 160) {
-    throw new Error(`entry must be 1 to 160 characters, got ${count}`);
-  }
-  if (text.trim().length === 0) {
-    throw new Error("entry must not be only white space");
-  }
-  if (text.includes("\n")) {
-    throw new Error("entry must stay on one line");
-  }
-}
+const problems: string[] = [];
+const size = [...ENTRY].length;
+if (size < 1 || size > 160) problems.push(`length ${size} outside 1..160`);
+if (ENTRY.trim() !== ENTRY) problems.push("leading or trailing space");
+if (/[\r\n]/.test(ENTRY)) problems.push("more than one line");
+if (problems.length > 0) throw new Error(problems.join("; "));
 
-function writeEntry(text: string): string {
-  const target = "/output/entry.txt";
+// Grader writes to /output; local runs fall back to ./output.
+for (const dir of ["/output", "output"]) {
   try {
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, text, "utf8");
-    return target;
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/entry.txt`, ENTRY, "utf8");
+    console.log(`${size} chars -> ${dir}/entry.txt`);
+    console.log(ENTRY);
+    break;
   } catch {
-    const fallback = join(process.cwd(), "output", "entry.txt");
-    mkdirSync(dirname(fallback), { recursive: true });
-    writeFileSync(fallback, text, "utf8");
-    return fallback;
+    if (dir === "output") throw new Error("no writable output directory");
   }
 }
-
-checkLine(line);
-const writtenTo = writeEntry(line);
-console.log(line);
-console.log(`${[...line].length} characters written to ${writtenTo}`);
